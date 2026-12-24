@@ -1,0 +1,34 @@
+# REUSABLE WORKFLOW - starts the Compose infrastructure on a clean runner and smoke-tests it.
+# Proves that "clone + docker compose up" really works on a machine that has never seen this repo.
+name: compose-smoke
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Validate compose file
+        run: docker compose -f deploy/compose/compose.yaml config --quiet
+
+      - name: Start infrastructure and wait until healthy
+        run: docker compose -f deploy/compose/compose.yaml up -d --wait --wait-timeout 300
+
+      - name: Smoke test
+        run: bash deploy/compose/smoke-test.sh
+
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose -f deploy/compose/compose.yaml logs --tail 100
+
+      - name: Tear down
+        if: always()
+        run: docker compose -f deploy/compose/compose.yaml down -v

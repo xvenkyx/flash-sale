@@ -1,0 +1,14 @@
+{
+  "name": "flash-sale-repo-tooling",
+  "private": true,
+  "description": "Repository tooling only (commit message linting and git hooks). The services are built with Maven.",
+  "scripts": {
+    "prepare": "husky",
+    "commitlint": "commitlint"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^20.0.0",
+    "@commitlint/config-conventional": "^20.0.0",
+    "husky": "^9.1.7"
+  }
+}

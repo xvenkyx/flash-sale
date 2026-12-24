@@ -1,0 +1,67 @@
+# REUSABLE WORKFLOW - builds and tests one Maven module.
+#
+# It is not triggered by events. Other workflows call it with `uses:` (workflow_call),
+# so every module is built the same way and a change to the build process is made once, here.
+# The leading underscore marks it as a building block, not an entry point.
+name: maven-module
+
+on:
+  workflow_call:
+    inputs:
+      module:
+        description: Module path in the reactor, e.g. libs/common or services/catalog
+        type: string
+        required: true
+      java-version:
+        type: string
+        default: "21"
+    outputs:
+      tests-summary:
+        description: One-line test result
+        value: ${{ jobs.verify.outputs.tests-summary }}
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      tests-summary: ${{ steps.summary.outputs.line }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ inputs.java-version }}
+          cache: maven   # ~/.m2 is cached, keyed on a hash of every pom.xml
+
+      # -pl <module> builds only this module; -am ("also make") adds the modules it depends on
+      # (e.g. platform/bom and platform/parent), so the build is minimal but always correct.
+      - name: Build and test ${{ inputs.module }}
+        run: ./mvnw -B -pl "${{ inputs.module }}" -am verify
+
+      - name: Summarise test results
+        id: summary
+        if: always()
+        run: |
+          line=$(find . -path '*/target/surefire-reports/*.txt' -exec grep -h 'Tests run' {} + 2>/dev/null \
+            | awk -F'[:,]' '{r+=$2; f+=$4; e+=$6; s+=$8} END {if (NR==0) print "no tests"; else printf "%d run, %d failed, %d errors, %d skipped", r, f, e, s}')
+          echo "line=$line" >> "$GITHUB_OUTPUT"
+          echo "### \`${{ inputs.module }}\`: $line" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Artifact name
+        id: artifact
+        if: failure()
+        run: echo "name=test-reports-$(echo '${{ inputs.module }}' | tr '/' '-')" >> "$GITHUB_OUTPUT"
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.artifact.outputs.name }}-attempt-${{ github.run_attempt }}
+          path: "**/target/surefire-reports/"
+          retention-days: 7

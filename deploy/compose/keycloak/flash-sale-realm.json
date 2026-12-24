@@ -1,0 +1,61 @@
+{
+  "realm": "flash-sale",
+  "displayName": "Flash Sale",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "accessTokenLifespan": 900,
+  "bruteForceProtected": true,
+  "roles": {
+    "realm": [
+      { "name": "customer", "description": "Can browse sales and place orders" },
+      { "name": "sale-admin", "description": "Can create and schedule flash sales" }
+    ]
+  },
+  "defaultRoles": ["customer"],
+  "clients": [
+    {
+      "clientId": "flash-sale-web",
+      "name": "Flash Sale web frontend",
+      "description": "Public browser client. Uses Authorization Code + PKCE, so it holds no secret.",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["http://localhost:5173/*", "http://localhost:8080/*"],
+      "webOrigins": ["http://localhost:5173", "http://localhost:8080"],
+      "attributes": { "pkce.code.challenge.method": "S256" }
+    },
+    {
+      "clientId": "flash-sale-load-test",
+      "name": "k6 load test client",
+      "description": "Lets k6 log in as test users with username and password (Resource Owner Password grant). Local/test environments only.",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true
+    }
+  ],
+  "users": [
+    {
+      "username": "buyer1",
+      "email": "buyer1@flash-sale.test",
+      "firstName": "Test",
+      "lastName": "Buyer",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "buyer1-local-only", "temporary": false }],
+      "realmRoles": ["customer"]
+    },
+    {
+      "username": "saleadmin",
+      "email": "saleadmin@flash-sale.test",
+      "firstName": "Sale",
+      "lastName": "Admin",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "saleadmin-local-only", "temporary": false }],
+      "realmRoles": ["customer", "sale-admin"]
+    }
+  ]
+}

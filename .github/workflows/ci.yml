@@ -1,0 +1,126 @@
+# CI - the entry point for every pull request and every push to main.
+#
+#   changes ──► build (one job per changed Maven module, via the reusable _maven-module.yml)
+#          ├──► compose-smoke (only if infrastructure changed, via _compose-smoke.yml)
+#          └──► commitlint (PRs only)
+#                         ──► ci-gate  ◄── the ONLY required status check on main
+#
+# Path filters keep CI fast in a monorepo: a docs-only PR builds nothing; a change in
+# services/catalog builds only catalog; a change in platform/ or libs/common builds everything.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# A new push to the same PR cancels the run that is now out of date. Runs on main are never cancelled.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Least privilege: the default token can only read. Jobs ask for more when they need it.
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    name: detect changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read   # paths-filter lists PR files through the API
+    outputs:
+      maven-modules: ${{ steps.maven.outputs.changes }}
+      infra: ${{ steps.other.outputs.infra }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Each filter name is a Maven module path. The output `changes` is a JSON list of the
+      # modules whose files changed, and it becomes the build matrix below.
+      - name: Which Maven modules changed?
+        id: maven
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        with:
+          filters: |
+            shared: &shared
+              - 'pom.xml'
+              - '.mvn/**'
+              - 'mvnw'
+              - 'platform/**'
+              - '.github/workflows/ci.yml'
+              - '.github/workflows/_maven-module.yml'
+            libs/common:
+              - *shared
+              - 'libs/common/**'
+
+      - name: Did infrastructure change?
+        id: other
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        with:
+          filters: |
+            infra:
+              - 'deploy/compose/**'
+              - '.github/workflows/_compose-smoke.yml'
+
+      - name: Summary
+        run: |
+          {
+            echo "### Change detection"
+            echo "- Maven modules to build: \`${{ steps.maven.outputs.changes }}\`"
+            echo "- Infrastructure changed: \`${{ steps.other.outputs.infra }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    name: build ${{ matrix.module }}
+    needs: changes
+    # 'shared' is a helper filter, not a module, so it is removed from the matrix.
+    if: ${{ needs.changes.outputs.maven-modules != '[]' && needs.changes.outputs.maven-modules != '["shared"]' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        module: ${{ fromJSON(needs.changes.outputs.maven-modules) }}
+        exclude:
+          - module: shared
+    uses: ./.github/workflows/_maven-module.yml
+    with:
+      module: ${{ matrix.module }}
+
+  compose-smoke:
+    name: infrastructure smoke test
+    needs: changes
+    if: ${{ needs.changes.outputs.infra == 'true' }}
+    uses: ./.github/workflows/_compose-smoke.yml
+
+  commitlint:
+    name: commit messages
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0   # full history, so every commit in the PR can be checked
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Lint every commit in this PR
+        run: npx commitlint --from "${{ github.event.pull_request.base.sha }}" --to "${{ github.event.pull_request.head.sha }}" --verbose
+
+  # The single required check. Path filters mean jobs are often skipped, and a required check that
+  # is skipped would block merging forever. So branch protection requires only this job, and this
+  # job decides: every job that ran must have passed; skipped jobs are fine.
+  ci-gate:
+    name: ci-gate
+    if: always()
+    needs: [changes, build, compose-smoke, commitlint]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # v1.3.0
+        with:
+          allowed-skips: build, compose-smoke, commitlint
+          jobs: ${{ toJSON(needs) }}

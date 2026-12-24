@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  common: the shared kernel used by every service.
+  Rule: only small, stable, framework-free building blocks belong here
+  (value types, event envelope, error codes). No business logic, no Spring beans.
+  A bloated common module couples every service together - see ADR 0002.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.flashsale</groupId>
+        <artifactId>flash-sale-parent</artifactId>
+        <version>${revision}</version>
+        <relativePath>../../platform/parent/pom.xml</relativePath>
+    </parent>
+
+    <artifactId>common</artifactId>
+    <name>Flash Sale :: Common</name>
+
+    <dependencies>
+        <!-- No versions anywhere: they all come from the BOM -->
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+</project>

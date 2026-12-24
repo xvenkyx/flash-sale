@@ -1,0 +1,34 @@
+# CODEOWNERS - who must review changes to which paths.
+#
+# GitHub reads this file top to bottom; the LAST matching pattern wins.
+# When a PR touches a path, its owners are automatically requested as reviewers, and the
+# repository ruleset can require their approval before merging.
+#
+# In a company these would be teams, e.g. @flash-sale-org/checkout-team.
+# This is a solo project, so every area maps to the same owner, but the structure is the real one.
+
+# Fallback owner for everything
+*                               @xvenkyx
+
+# Build platform: versions and build rules affect every service
+/pom.xml                        @xvenkyx
+/platform/                      @xvenkyx
+/.mvn/                          @xvenkyx
+
+# Shared kernel: a change here can break every service
+/libs/common/                   @xvenkyx
+
+# Services (one owning team per service in a real organisation)
+/services/catalog/              @xvenkyx
+/services/inventory/            @xvenkyx
+/services/order/                @xvenkyx
+/services/payment/              @xvenkyx
+/services/notification/         @xvenkyx
+/services/gateway/              @xvenkyx
+
+# Delivery: pipelines, infrastructure and deployment
+/.github/                       @xvenkyx
+/deploy/                        @xvenkyx
+
+# Architecture decisions need an architect's eye
+/docs/adr/                      @xvenkyx

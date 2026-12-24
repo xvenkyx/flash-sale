@@ -1,0 +1,26 @@
+# Build output
+target/
+.flattened-pom.xml
+
+# Maven wrapper downloads
+.mvn/wrapper/maven-wrapper.jar
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# Node tooling (commitlint, husky, later the frontend)
+node_modules/
+
+# Local environment overrides and secrets - never commit
+.env
+*.local.yml
+*.local.yaml
+
+# OS
+.DS_Store
+Thumbs.db
