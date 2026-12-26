@@ -22,6 +22,7 @@
     <properties>
         <spring-boot.version>4.2.1</spring-boot.version>
         <spring-cloud.version>2026.0.1</spring-cloud.version>
+        <springdoc.version>3.3.1</springdoc.version>
     </properties>
 
     <dependencyManagement>
@@ -42,6 +43,12 @@
                 <scope>import</scope>
             </dependency>
 
+            <!-- Not managed by Spring Boot, so we pin it here (still one place for every service) -->
+            <dependency>
+                <groupId>org.springdoc</groupId>
+                <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+                <version>${springdoc.version}</version>
+            </dependency>
             <!-- Our own internal libraries: always the same version as the platform -->
             <dependency>
                 <groupId>com.flashsale</groupId>

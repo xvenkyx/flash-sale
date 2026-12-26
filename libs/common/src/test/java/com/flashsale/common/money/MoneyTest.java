@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class MoneyTest {
 
@@ -39,5 +41,21 @@ class MoneyTest {
         assertThatThrownBy(() -> Money.of("1", "INR").plus(Money.of("1", "USD")))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Currency mismatch");
+    }
+
+    @Test
+    void rejectsNegativeQuantity() {
+        assertThatThrownBy(() -> Money.of("10", "INR").times(-1))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Quantity");
+    }
+
+    /** One test method, run once per value: both edges of the allowed range. */
+    @ParameterizedTest
+    @ValueSource(ints = {-1, 101})
+    void rejectsDiscountOutsideZeroToHundred(int percent) {
+        assertThatThrownBy(() -> Money.of("10", "INR").percentOff(percent))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Discount");
     }
 }

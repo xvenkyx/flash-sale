@@ -7,11 +7,13 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class EventEnvelopeTest {
 
-    record OrderPlaced(String orderId) {
-    }
+    record OrderPlaced(String orderId) {}
 
     @Test
     void wrapsPayloadWithMetadata() {
@@ -37,5 +39,22 @@ class EventEnvelopeTest {
         assertThatThrownBy(() -> EventEnvelope.of("order.placed", " ", "order-service", new OrderPlaced("o-1")))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("correlationId");
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"   "})
+    void rejectsMissingSource(String source) {
+        assertThatThrownBy(() -> EventEnvelope.of("OrderPlaced", "corr-1", source, "payload"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("source");
+    }
+
+    @Test
+    void rejectsSchemaVersionBelowOne() {
+        assertThatThrownBy(() -> EventEnvelope.of(
+                        "OrderPlaced", 0, "corr-1", "order-service", "payload", java.time.Clock.systemUTC()))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("schemaVersion");
     }
 }

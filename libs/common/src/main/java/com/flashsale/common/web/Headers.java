@@ -9,6 +9,5 @@ public final class Headers {
     /** Follows one user action across every service, log line and Kafka event. */
     public static final String CORRELATION_ID = "X-Correlation-Id";
 
-    private Headers() {
-    }
+    private Headers() {}
 }

@@ -53,15 +53,39 @@ jobs:
           echo "line=$line" >> "$GITHUB_OUTPUT"
           echo "### \`${{ inputs.module }}\`: $line" >> "$GITHUB_STEP_SUMMARY"
 
+      # Quality gates run inside `verify` (see platform/parent/pom.xml):
+      #   - Spotless fails the build if code is not formatted (fix: ./mvnw spotless:apply)
+      #   - JaCoCo fails the build below 80% line / 70% branch coverage
+      # This step only reports the numbers on the run's summary page.
+      - name: Summarise coverage
+        if: always()
+        env:
+          MODULE: ${{ inputs.module }}
+        run: |
+          csv="$MODULE/target/site/jacoco/jacoco.csv"
+          if [ ! -f "$csv" ]; then echo "No coverage report for $MODULE" >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          awk -F, 'NR>1 {lm+=$8; lc+=$9; bm+=$6; bc+=$7}
+            END {printf "Coverage: **%.0f%% lines**, **%.0f%% branches** (gate: 80%% / 70%%)\n",
+                 100*lc/(lm+lc), (bm+bc ? 100*bc/(bm+bc) : 100)}' "$csv" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Artifact name
         id: artifact
-        if: failure()
-        run: echo "name=test-reports-$(echo '${{ inputs.module }}' | tr '/' '-')" >> "$GITHUB_OUTPUT"
+        if: always()
+        run: echo "name=$(echo '${{ inputs.module }}' | tr '/' '-')" >> "$GITHUB_OUTPUT"
 
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ${{ steps.artifact.outputs.name }}-attempt-${{ github.run_attempt }}
+          name: test-reports-${{ steps.artifact.outputs.name }}-attempt-${{ github.run_attempt }}
           path: "**/target/surefire-reports/"
+          retention-days: 7
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-${{ steps.artifact.outputs.name }}-attempt-${{ github.run_attempt }}
+          path: ${{ inputs.module }}/target/site/jacoco/
+          if-no-files-found: ignore
           retention-days: 7
