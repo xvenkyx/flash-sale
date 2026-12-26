@@ -54,6 +54,10 @@ jobs:
             libs/common:
               - *shared
               - 'libs/common/**'
+            services/catalog:
+              - *shared
+              - 'libs/common/**'
+              - 'services/catalog/**'
 
       - name: Did infrastructure change?
         id: other

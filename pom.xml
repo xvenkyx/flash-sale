@@ -23,7 +23,7 @@
         <module>platform/bom</module>
         <module>platform/parent</module>
         <module>libs/common</module>
-        <!-- services/* are added from Day 2 onwards -->
+        <module>services/catalog</module>
     </modules>
 
     <properties>
