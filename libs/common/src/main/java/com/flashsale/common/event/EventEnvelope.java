@@ -43,10 +43,10 @@ public record EventEnvelope<T>(
         return of(eventType, 1, correlationId, source, payload, Clock.systemUTC());
     }
 
-    public static <T> EventEnvelope<T> of(String eventType, int schemaVersion, String correlationId,
-                                          String source, T payload, Clock clock) {
-        return new EventEnvelope<>(UUID.randomUUID(), eventType, schemaVersion, clock.instant(),
-                correlationId, source, payload);
+    public static <T> EventEnvelope<T> of(
+            String eventType, int schemaVersion, String correlationId, String source, T payload, Clock clock) {
+        return new EventEnvelope<>(
+                UUID.randomUUID(), eventType, schemaVersion, clock.instant(), correlationId, source, payload);
     }
 
     private static void requireText(String value, String name) {
