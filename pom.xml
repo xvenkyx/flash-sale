@@ -24,6 +24,7 @@
         <module>platform/parent</module>
         <module>libs/common</module>
         <module>services/catalog</module>
+        <module>services/inventory</module>
     </modules>
 
     <properties>
@@ -31,4 +32,27 @@
         <maven.install.skip>true</maven.install.skip>
         <maven.deploy.skip>true</maven.deploy.skip>
     </properties>
+
+    <build>
+        <!-- Version and settings live here; the goal has no execution, so it only runs when called.
+             Modules do not inherit from this aggregator. -->
+        <plugins>
+                <!--
+                  SBOM (Software Bill of Materials): the exact list of every library we ship, with versions.
+                  CI scans it for known vulnerabilities:
+                    ./mvnw org.cyclonedx:cyclonedx-maven-plugin:makeAggregateBom   -> target/bom.json
+                -->
+                <plugin>
+                    <groupId>org.cyclonedx</groupId>
+                    <artifactId>cyclonedx-maven-plugin</artifactId>
+                    <version>2.9.3</version>
+                    <configuration>
+                        <outputFormat>json</outputFormat>
+                        <outputName>bom</outputName>
+                        <includeTestScope>false</includeTestScope>   <!-- only what runs in production -->
+                        <skipNotDeployed>false</skipNotDeployed>
+                    </configuration>
+                </plugin>
+        </plugins>
+    </build>
 </project>
