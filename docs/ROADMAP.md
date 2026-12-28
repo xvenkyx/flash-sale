@@ -6,8 +6,8 @@ pipeline that becomes stricter as the project grows.
 | Day | App track | CI/CD and platform track | Status |
 |---|---|---|---|
 | 1 | Monorepo, Maven BOM and parent, `common` module, Compose infrastructure (Postgres, Redis, Kafka, Keycloak) | Trunk-based development, repository ruleset, CODEOWNERS, commitlint, reusable workflows, path filters, ADRs | Done |
-| 2 | Catalog service: JPA, Flyway, validation, Problem Details, Redis cache, OpenAPI | Quality gates: JaCoCo, SonarCloud, Spotless, required checks | |
-| 3 | Inventory service: atomic Redis Lua reservation, optimistic locking, reservation TTL | Shift-left security: CodeQL, gitleaks, Renovate, OWASP dependency check | |
+| 2 | Catalog service: JPA, Flyway, validation, Problem Details, Redis cache, OpenAPI | Quality gates: JaCoCo, Spotless, required checks (SonarCloud pending: needs an account) | Done |
+| 3 | Inventory service: atomic Redis Lua reservation, optimistic locking, reservation TTL | Shift-left security: CodeQL, gitleaks, Renovate, SBOM + OSV-Scanner dependency scan | Done |
 | 4 | Order service: idempotency keys, state machine, transactional outbox, Kafka | Testcontainers in CI, matrix builds, test reports on PRs | |
 | 5 | Payment and notification: saga, compensation, retries, dead-letter topics, Resilience4j | Contract tests (Spring Cloud Contract) | |
 | 6 | Gateway: Spring Cloud Gateway, rate limiting, OAuth2 with Keycloak | Supply chain: Jib images, Trivy, SBOM, cosign, SLSA provenance, GHCR | |
